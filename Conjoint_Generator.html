@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+  <html>
+    <head>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+        }
+        
+        h1 {
+          text-align: center;
+        }
+        
+        .form-group {
+          margin-bottom: 10px;
+        }
+        
+        label {
+          font-weight: bold;
+        }
+        
+        .small-input {
+          width: 50%;
+          padding: 5px;
+          border: 1px solid #ccc;
+          border-radius: 3px;
+          margin: 0 auto; /* Added to center the small inputs */
+        }
+        
+        input[type="number"],
+        input[type="text"] {
+          width: 50%;
+          padding: 5px;
+          border: 1px solid #ccc;
+          border-radius: 3px;
+        }
+        
+        textarea {
+          width: 50%;
+          padding: 5px;
+          border: 1px solid #ccc;
+          border-radius: 3px;
+          resize: vertical;
+        }
+        
+        #submit-button {
+          display: inline-block;
+          padding: 10px;
+          background-color: #4CAF50;
+          color: white;
+          border: none;
+          border-radius: 3px;
+          cursor: pointer;
+          text-align: center;
+          text-decoration: none;
+          font-size: 16px;
+          margin: 0 auto; /* Added to center the submit button */
+        }
+        
+        #submit-button:hover {
+          background-color: #19711e;
+        }
+        
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        
+        th,
+        td {
+          padding: 8px;
+          border: 1px solid #ddd;
+          text-align: left;
+        }
+        
+        th {
+          background-color: #f2f2f2;
+        }
+      </style>
+      <script>
+          function my_function() {
+            var num_screens = document.getElementById('num-screen').value;  // This will take number of screens 
+            var num_attrs = document.getElementById('num-attr').value;  // This will take number of attributes
+            var headers = document.getElementById('header_attr').value.trim();  // Header of the comparisons
+            var to_be_randomized = document.getElementById('random_Checkbox');
+
+            if (num_attrs == '' || num_screens == '' || headers == '') {
+              alert('None of the fields can be empty!');
+              return false;
+            }
+
+            var table_code = document.createElement('table'); // table created dymanically to take the attributes details
+            var list_rows = [];
+
+            for (var i = 0; i < num_attrs; i++) {
+              var table_row = document.createElement('tr');
+
+              var inputd = document.createElement('td');
+              var inputdiv = document.createElement('div');
+              inputdiv.id = 'attr_call_' + (i + 1);
+              inputdiv.textContent = 'Insert the options for attribute ' + (i + 1);
+
+              inputd.appendChild(inputdiv);
+
+              var inputcol = document.createElement('td');
+              var inputname = document.createElement('input');
+              inputname.type = 'text';
+              inputname.id = 'attribute_name_' + (i + 1);
+              inputname.placeholder = 'Enter the name of the attribute';
+              var inputField = document.createElement('textarea');
+              inputField.rows = 4
+              inputField.cols = 50
+              inputField.type = 'text';
+              inputField.id = 'attribute_' + (i + 1);
+              inputField.placeholder = 'Enter the options of the attribute';
+              
+              inputcol.appendChild(inputname)
+              inputcol.appendChild(inputField);
+
+              table_row.appendChild(inputd);
+              table_row.appendChild(inputcol);
+
+              list_rows.push(table_row);
+            }
+
+            list_rows.forEach(function(row) {
+            table_code.appendChild(row);
+            });
+
+            var submitRow = document.createElement('tr');
+            var submitCell = document.createElement('td');
+            submitCell.colSpan = 2;
+            var submitButton = document.createElement('button');
+            submitButton.id = "submit-button";
+            submitButton.textContent = 'Generate the Conjoint';
+
+            submitButton.addEventListener('click', function() {
+              var attributes = new Map(); // Map to store the collected data to preserve the order in which data is added
+
+              for (var i = 0; i < num_attrs; i++){
+                var attrId = 'attribute_name_' + (i + 1);
+                var attr_Name = document.getElementById(attrId).value.trim(); 
+                var attrValId = 'attribute_' + (i + 1); 
+                var attrValue = document.getElementById(attrValId).value.trim();
+
+///////////////////////////    Under this module all the errors are added   ///////////////////
+
+                if (attributes.has(attr_Name)){
+                  alert('The attributes added should be unique!')
+                  return false;
+                }
+
+/////////////////////////////////////////////////////////////////////////////////////////////////
+
+                if (attr_Name.trim() != '' && attrValue.trim() != ''){ 
+                  attributes.set(attr_Name, attrValue);
+                } else{
+                  alert('Any field cannot be left blank!')
+                  return false;
+                }
+              }
+
+              // Use the collected data for further applications
+              for (const [key, value] of attributes){
+                console.log(key, value);
+              }
+              
+//////////////////////////////////// .  MAIN CODE AREA . ///////////////////////////////////////////
+
+            var conj_s = '';
+
+            conj_s = "#------------------------------------ Conjoint \n\n{module m_Conjoint}\n\n"
+
+            var count = 1;
+
+            for (const [key, value] of attributes){
+              conj_s += "[[attribute_" + (count) + "_list]]\n";
+              let att_de = value.split("\n");
+              for (var i = 0; i < att_de.length; i++){
+                if (att_de[i] == ''){
+                  alert('The attribute option should not be blank!');
+                  return false;
+                }
+                conj_s += "<" + (i+1) + "> " + att_de[i] + "\n";
+              } 
+            count += 1;
+            conj_s += "\n";
+            }
+
+            conj_s += "\n{page Conjoint_variables if 0}\n\n#-----------------------------------------------\n\n";
+            var attr_count = 0;
+
+            for (const [key, value] of attributes){
+              attr_count += 1;
+              attr_right = 1;
+              for (var i = 1; i <= num_screens; i++){
+                conj_s += "[src_" + i +"_attribute" + attr_count + "_" + attr_right + ":attribute_" + attr_count + "_list] " + key + " - Screen " + i + " " + headers + " A\n";
+              }
+
+              conj_s += "\n";
+              attr_right = 2;
+
+              for (var i = 1; i <= num_screens; i++){
+                conj_s += "[src_" + i +"_attribute" + attr_count + "_" + attr_right + ":attribute_" + attr_count + "_list] " + key + " - Screen " + i + " " + headers + " B\n";
+              }
+
+              conj_s += "\n#-----------------------------------------------\n\n";
+            }
+
+            conj_s += "{end page Conjoint_variables}\n\n{page p_table}\n\n{\nattr_order = ";
+            
+            attr_list = []
+
+            for (var i = 1; i <= num_attrs; i++){
+              attr_list.push(i);
+            }
+
+            if (to_be_randomized.checked) {
+              conj_s += "random_shuffle([" + attr_list + "])\n";
+            } else{
+              conj_s += "[" + attr_list + "]\n\n";
+            }
+
+             conj_s += "table_template = \"\"\"<div>\n\t<table width=\"100%\" border=1 id=\"tableCJ\">\n\t\t<tr>\n\t\t\t<td width=\"30%\">&nbsp;</td>\n\t\t\t<td width=\"35%\"><center><b>"+ headers + " A</b></center></td>\n\t\t\t<td width=\"35%\"><center><b>" + headers + " B</b></center></td>\n\t\t</tr>\n";
+            
+             for (var i = 0; i < num_attrs; i++) {
+              conj_s += "\t\t<tr>\n\t\t\t<td><center><b>[\"\"\" + str(attr_order[" + i + "]) + \"\"\"]</b></center></td>\n\t\t\t<td><center>[\"\"\" + str(attr_order[" + i + "] + " + attr_list.length + ") + \"\"\"]</center></td>\n\t\t\t<td><center>[\"\"\" + str(attr_order[" + i + "] + " + (2 * attr_list.length) + ") + \"\"\"]</center></td>\n\t\t</tr>\n";
+             }
+             
+             conj_s += "\t</table></div><br><br>\"\"\"";
+
+             length_of_attributes = [];
+
+             for (const [key, value] of attributes) {
+              length_of_attributes.push(value.split('\n').length);
+             }
+
+             let floop_list = length_of_attributes.filter((value, index, self) => self.indexOf(value) === index);
+
+             floop_list = floop_list.sort();
+
+             conj_s += "\n\nfloop = [1]\n";
+
+             for (var i = 0; i < floop_list.length; i++) {
+              conj_s += "list_" + floop_list[i] + "items = [" + Array.from({ length: floop_list[i] }, (_, index) => index + 1) + "]\n";
+             }
+
+             conj_s += "\nfor index in floop:\n\ttemp ok = True\n\n";
+             var org_count = 1
+
+             for (var s_n = 1; s_n <= num_screens; s_n++){
+              stat_1 = "";
+              stat_2 = "";
+              org_s = "org" + (2 * s_n - 1) + " = [";
+              org_l = "org" + (2 * s_n) + " = [";
+              for (var a_n = 1; a_n <= num_attrs; a_n++){
+                stat_1 += "\ttemp ls_src_" + s_n + "_attribute" + a_n + "_1 = random_shuffle(list_" + length_of_attributes[a_n - 1] + "items)\n";
+                org_s += "ls_src_" + s_n + "_attribute" + a_n + "_1[0]";
+                if (a_n < num_attrs){
+                  org_s += ",";
+                }
+                stat_2 += "\ttemp ls_src_" + s_n + "_attribute" + a_n + "_2 = random_shuffle(list_" + length_of_attributes[a_n - 1] + "items)\n";
+                org_l += "ls_src_" + s_n + "_attribute" + a_n + "_2[0]";
+                if (a_n < num_attrs){
+                  org_l += ",";
+                }
+              }
+              conj_s += stat_1 + "\n" + stat_2 + "\n\t" + org_s + "]\n\t" + org_l + "]\n\n";
+             }
+            
+             conj_s += "\ttemp array_org1_" + (2*num_screens) + " = [" ;
+
+             for (var i = 1; i <= (2*num_screens); i++) {
+              if (i<(2*num_screens)) {
+                conj_s += "str(org" + i + "),";
+              } else{
+                conj_s += "str(org" + i + ")]";
+              } 
+             }
+
+            conj_s += "\n\n\tfor i in array_org1_" + (2*num_screens) + ":\n\t\tif array_org1_" + (2*num_screens) +".count(i)>1 and ok:\n\t\t\tok = False\n\tif not ok: floop.append(index+1)\n\n";
+            
+            for (var i = 1; i <= num_screens; i++) {
+              for (var j = 1; j <= num_attrs; j++) {
+                conj_s += "src_" + i + "_attribute" + j + "_1.set(org" + (2*i-1) + "[" + (j-1) + "])\n";
+              }
+              conj_s += "\n";
+              for (var j = 1; j <= num_attrs; j++) {
+                conj_s += "src_" + i + "_attribute" + j + "_2.set(org" + (2*i) + "[" + (j-1) + "])\n";
+              }
+              conj_s += "\n\n";
+            }
+
+            attr_list_name = "";
+            c_a_n = 0;
+            attr_variables = [];
+
+            for (const [key, value] of attributes) {
+              c_a_n += 1;
+              conj_s += "var_label_" + c_a_n + " = " + "_(\"" + key + "\")\n";
+              }
+            
+            conj_s += "\n";
+
+            for (var i = 1; i <= num_screens; i++) {
+              conj_s += "screen" + i + "_table = format(table_template,";
+              for (var k = 1; k <= num_attrs; k++) {
+                if (k < num_attrs){
+                  conj_s += "var_label_" + k + ",";
+                } else {
+                  conj_s += "var_label_" + k;
+                }
+              }
+              for (var j = 1; j <= num_attrs; j++) {
+                conj_s += ",str(src_" + i + "_attribute" + j + "_1)";
+              }
+              for (var j = 1; j <= num_attrs; j++) {
+                conj_s += ",str(src_" + i + "_attribute" + j + "_2)";
+              }
+              conj_s += ")\n\n";
+            }
+
+            conj_s += "}\n\n{end page p_table}\n\n{end module m_Conjoint}\n\n";
+
+            for (var i = 1; i <= num_screens; i++) {
+              conj_s += "{page p_SCREEN_" + i + "}\n\n$screen" + i + "_table.raw\n\n{end page p_SCREEN_" + i + "}\n\n";
+            }
+
+            console.log(conj_s);
+
+            downloadTextFile('Conjoint_generator.txt', conj_s);
+  
+/////////////////////////////////////////////////////////////////////////////////////////////////////
+
+            });
+            
+            submitCell.appendChild(submitButton);
+            submitRow.appendChild(submitCell);
+            table_code.appendChild(submitRow);
+
+            document.body.appendChild(table_code);
+          }
+
+          function downloadTextFile(filename, text) {
+            var element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+            element.setAttribute('download', filename);
+
+            element.style.display = 'none';
+            document.body.appendChild(element);
+
+            element.click();
+
+            document.body.removeChild(element);
+        }
+
+        </script>
+    </head>
+
+    <body>
+      <h1>Conjoint Generator</h1>
+      <div class="form-group">
+     <label for="num-screen">Number of Screens:</label><br>
+     <input type="number" id="num-screen" class="small-input" />
+  </div>
+  <div class="form-group">
+    <label for="num-attr">Number of attributes:</label><br>
+    <input type="number" id="num-attr" class="small-input" />
+  </div>
+  <div class="form-group">
+    <label for="header_attr">Enter the label required for the heading of comparisons:</label><br>
+    <input type="text" id="header_attr" class="small-input" />
+  </div>
+  <div class="form-group">
+    <label for="random_Checkbox">Please check the box if attributes are to be randomized while displaying:</label>
+    <input type="checkbox" id="random_Checkbox" />
+  </div>
+  <div class="form-group">
+    <button id="submit-button" type="submit" onclick="my_function()">CLICK to fill the attribute details</button>
+  </div>
+    </body>
+  </html>
